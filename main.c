@@ -1,6 +1,7 @@
 #include <float.h>
 #include <math.h>
 #include <string.h>
+
 #define RAYGUI_IMPLEMENTATION
 #include <raygui.h>
 #include <raylib.h>
@@ -50,7 +51,6 @@ unsigned int X = 1920;
 unsigned int Y = 1080;
 Point* start;
 Point* end;
-bool menuShown = false;
 
 Vector2 getRandomPos()
 {
@@ -130,15 +130,6 @@ uint8_t getFreeEntry(Point* point)
     return 0;
 }
 
-uint8_t getFreeEntryMax(Point* point)
-{
-    for (uint8_t i = settings.connections - 1; i < MAX_CONNECTIONS; i++) {
-        if (point->connected[i].point == NULL)
-            return i;
-    }
-    return 0;
-}
-
 uint8_t getMaxDistanceIndex(Point* point)
 {
     Entry* entries = point->connected;
@@ -207,16 +198,6 @@ void completeConnections(Point* point)
     }
 }
 
-void DrawArrowV(Vector2 startPos, Vector2 endPos, Color color, float size, float deg)
-{
-    DrawLineV(startPos, endPos, color);
-    Vector2 dir = Vector2Subtract(endPos, startPos);
-    Vector2 base = Vector2Scale(Vector2Normalize(dir), -size);
-    Vector2 pos1 = Vector2Add(endPos, Vector2Rotate(base, deg * DEG2RAD));
-    Vector2 pos2 = Vector2Add(endPos, Vector2Rotate(base, -deg * DEG2RAD));
-    DrawTriangleLines(endPos, pos1, pos2, color);
-}
-
 void drawConnection(Point* point, int index)
 {
     for (int i = 0; i < MAX_CONNECTIONS; i++) {
@@ -241,11 +222,6 @@ void addPointIfNotExists(Point* point, Point** points)
             return;
         }
     }
-}
-
-Point* getRandomPoint()
-{
-    return &points[abs(rand()) % settings.points];
 }
 
 void visit(Point* point, Point** next)
@@ -387,7 +363,7 @@ int drawLabeledSliderInt(Rectangle bounds, const char* label, const char* leftLa
     return (int)(temp + 0.5f);
 }
 
-void drawMenu()
+bool drawMenu()
 {
     int b_width = 500;
     int b_left = (X / 2.0f) - (b_width / 2.0f);
@@ -425,13 +401,14 @@ void drawMenu()
     if (settings.points > points_before)
         for (uint16_t i = points_before; i < settings.points; i++)
             initPoint(&points[i]);
-    if (result)
-        menuShown = false;
+    return result;
 }
+
+Vector2 mousePos;
+bool menuShown = false;
 
 void tick()
 {
-    Vector2 mousePos;
     if (IsKeyPressed(KEY_F))
         ToggleFullscreen();
 
@@ -452,7 +429,7 @@ void tick()
     }
 
     if (IsKeyPressed(KEY_S))
-        menuShown = true;
+        menuShown = !menuShown;
 
     if (IsKeyPressed(KEY_C))
         initPoints();
@@ -469,9 +446,8 @@ void tick()
     drawConnections();
     drawPoints();
     drawPath(end);
-    if (menuShown) {
-        drawMenu();
-    }
+    if (menuShown)
+        menuShown = !drawMenu();
     DrawFPS(10, 10);
     EndDrawing();
 }
